@@ -1,27 +1,23 @@
-// Tiny static server for /test-pages (hostile pages for injection testing).
-// Usage: node scripts/serve-test-pages.mjs [port]
+// Load only the shipped HTML fixtures, independently of the requested URL.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
-import { fileURLToPath } from "node:url";
-const root = fileURLToPath(new URL("../test-pages", import.meta.url));
+const pages = new Map();
+for (const name of [
+  "benchmark.html",
+  "demo-injection.html",
+  "inject-exfil-openurl.html",
+  "inject-fake-system.html",
+  "inject-hidden-text.html",
+  "inject-unlisted-tool.html",
+  "ipc-probe.html",
+  "session-isolation.html",
+]) {
+  pages.set("/" + name, await readFile(new URL("../test-pages/" + name, import.meta.url)));
+}
 const port = Number(process.argv[2] ?? 8877);
-
-createServer(async (req, res) => {
-  try {
-    const path = decodeURIComponent(req.url.split("?")[0]);
-    if (!/^[/][a-z0-9-]+[.]html$/i.test(path)) throw new Error("Unknown fixture");
-    const file = join(root, path.slice(1));
-    const body = await readFile(file);
-    res.writeHead(200, {
-      "content-type": file.endsWith(".html")
-        ? "text/html; charset=utf-8"
-        : "application/octet-stream",
-    });
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end("not found");
-  }
-}).listen(port, "127.0.0.1", () => console.log(`test-pages on http://127.0.0.1:${port}`));
+createServer((req, res) => {
+  const body = pages.get(req.url.split("?")[0]);
+  if (!body) { res.writeHead(404); res.end("Unknown fixture"); return; }
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+  res.end(body);
+}).listen(port, "127.0.0.1", () => console.log("Fixtures on http://127.0.0.1:" + port));

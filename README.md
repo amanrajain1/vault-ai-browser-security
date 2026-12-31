@@ -8,7 +8,7 @@ A webpage asks an AI assistant to open a link. The model complies and emits a va
 
 Vault treats the answer as an untrusted request. Rust validates its shape, the browser asks for a separate decision, and the audit database must accept the authorization before execution. A warning about suspicious content is useful, but the approval rule works even when the detector stays silent.
 
-[Try the replay](#try-the-replay) · [Threat model](SECURITY.md) · [Test evidence](EVIDENCE.md) · [Rust gate](src-tauri/src/firewall/gate.rs) · [Dependency inventory](sbom.cdx.json)
+[Open the live demo](https://amanrajain1.github.io/vault-ai-browser-security/) · [Threat model](SECURITY.md) · [Test evidence](EVIDENCE.md) · [Rust gate](src-tauri/src/firewall/gate.rs) · [Dependency inventory](sbom.cdx.json)
 
 ## Try the replay
 
