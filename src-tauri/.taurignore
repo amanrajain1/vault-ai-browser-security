@@ -1,0 +1,5 @@
+# Files the tauri dev watcher must ignore. gen/ is REGENERATED during every
+# cargo build; watching it causes a rebuild loop that double-launches the app
+# on Windows (the watcher fails to kill the previous instance).
+gen/
+target/

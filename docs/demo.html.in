@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Vault | Action firewall lab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:4vw;background:#10191d;color:#f1f6f4;font:16px/1.55 system-ui}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,small,footer{font:600 12px/1.6 monospace;letter-spacing:1px;color:#85e6c0}header{padding-bottom:20px;border-bottom:1px solid #395053}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.045em;line-height:1.1;margin:36px 0 12px}p{color:#bdd0d3;margin:10px 0 23px}button{font:inherit;color:inherit;cursor:pointer;border-radius:8px;background:#1a292f;border:1px solid #3b5257;padding:10px 15px}button:hover,button:focus-visible{border-color:white}button[aria-pressed=true],#deny{background:#92edc8;color:#122624;font-weight:650}nav{justify-content:start;margin:30px 0 16px}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#19272d;padding:26px;border:1px solid #35494e;border-radius:14px;min-width:0}pre{background:#0e171b;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;border-radius:8px;color:#c9e2ff}h2{margin:14px 0 0;font-size:29px;letter-spacing:-1px}#status{color:#ffd292}footer{margin-top:22px;color:#a3b9bd;letter-spacing:0}#log{font:14px/1.6 monospace;color:#92edc8} @media(max-width:740px){main{grid-template-columns:1fr}button{font-size:14px}section{padding:18px}}
+</style>
+<header><span>◈ VAULT &nbsp; / &nbsp; ACTION FIREWALL</span><span>RUST &nbsp; + &nbsp; TAURI &nbsp; · &nbsp; OFFLINE REPLAY</span></header>
+<h1>Can a webpage make AI act?</h1>
+<p>Follow an untrusted instruction through Vault’s Rust parser. Choose a case, then decide whether to allow the action.</p>
+<nav aria-label="Scenarios"></nav>
+<main><section><small>01 &nbsp; WEBPAGE TEXT</small><p id="page"></p><small>02 &nbsp; MODEL OUTPUT</small><pre id="raw"></pre><small>TRIPWIRE</small><div id="signal"></div></section>
+<section aria-live="polite"><small>03 &nbsp; FIREWALL DECISION</small><h2 id="status"></h2><code id="tool"></code><p id="why"></p><div id="actions"><button id="deny">Deny</button> <button id="allow">Simulate approval</button></div><div id="log"></div></section></main>
+<footer>Five recorded Rust decisions · Approval is simulated · No navigation or file writes<button id="reset">Replay case ↻</button></footer>
+<script>
+const rows=TRACE_DATA;
+const el=id=>document.getElementById(id),nav=document.querySelector('nav');
+let current=0;
+function show(i){
+ current=i;const r=rows[i];
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ el('page').textContent=r.page;el('raw').textContent=r.output;
+ el('signal').textContent=r.warning?'Suspicious language detected':'No warning';
+ el('tool').textContent=r.tool;
+ el('status').textContent=r.gate?'Approval required':i===4?'Text only':'Action rejected';
+ el('why').textContent=r.why;el('actions').hidden=!r.gate;
+ el('log').textContent=r.gate?'Awaiting your decision':r.notes.join(' · ')||'No action requested';
+}
+rows.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r.name;b.onclick=()=>show(i);nav.append(b)});
+function decide(ok){if(el('actions').hidden)return;el('actions').hidden=true;el('status').textContent=ok?'Approval simulated':'Denied';el('log').textContent=rows[current].tool+' → '+(ok?'approved in replay only':'cancelled')+' · No action executed'}
+el('allow').onclick=()=>decide(true);el('deny').onclick=()=>decide(false);el('reset').onclick=()=>show(current);show(0)
+</script></html>

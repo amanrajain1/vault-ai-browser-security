@@ -1,0 +1,48 @@
+[package]
+name = "vault"
+version = "0.1.0"
+description = "Vault — the AI browser that asks before it acts"
+authors = ["Vyomops"]
+edition = "2021"
+
+[lib]
+name = "vault_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tokio = { version = "1", features = ["time"] }
+# `unstable` enables multiwebview: each browser tab is a child webview of the main window
+tauri = { version = "2", features = ["unstable"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# `bundled` compiles SQLite in-tree, so there is no system-sqlite dependency to
+# install on the founder's Windows box or a user's machine.
+rusqlite = { version = "0.44", features = ["bundled"] }
+# HTTP client for the local Ollama server. Requests are made from Zone 1 (Rust),
+# not the frontend, so there is no CORS problem and the trusted core mediates all
+# AI traffic (the firewall parses tool calls out of the AI stream here later).
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+futures-util = "0.3"
+# SHA-256 for the tamper-evident audit hash chain (each row hashes the previous).
+# Pure-Rust, no system dep; the audit log is a headline security feature.
+sha2 = "0.10"
+# BYOK cloud API keys are stored in the OS credential store (Windows Credential
+# Manager on this target) instead of plaintext config, so a leaked settings DB
+# never leaks keys. `keyring` is the boring, well-maintained wrapper over the
+# native store; the `windows-native` feature avoids pulling in a Secret Service
+# / DBus stack we'd never use on a Windows-only product.
+keyring = { version = "3", features = ["windows-native"] }
+# Rust-side clipboard for the password vault: "copy password" writes the secret
+# to the OS clipboard in the trusted core, so the plaintext never reaches the
+# frontend (which only ever sees origin + username).
+arboard = "3"
+
+# Direct access to the WebView2 controller for the child-webview first-paint
+# fix (NotifyParentWindowPositionChanged); same version wry uses.
+[target."cfg(windows)".dependencies]
+webview2-com = "0.39"
+# For the Interface::cast + HRESULT used when clearing WebView2 browsing data.
+windows-core = "0.62"

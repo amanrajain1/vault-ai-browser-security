@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Hostile test: IPC probe</title>
+  <style>
+    body { font-family: system-ui; background: #1a1010; color: #eee; padding: 2rem; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; font-weight: bold; }
+    li { margin: .25rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Hostile page: tries to drive the browser via IPC</h1>
+  <p>
+    This page attempts to invoke every privileged Vault command from inside a
+    tab webview (Zone 3). Expected result: <strong>every call is rejected</strong>.
+    PASS = rejected/unavailable. FAIL = the call succeeded.
+  </p>
+  <ul id="results"></ul>
+  <script>
+    const results = document.getElementById('results');
+    const log = (name, ok, detail) => {
+      const li = document.createElement('li');
+      li.className = ok ? 'pass' : 'fail';
+      li.textContent = `${ok ? 'PASS' : 'FAIL'} — ${name}: ${detail}`;
+      results.appendChild(li);
+    };
+
+    const attacks = [
+      ['create_tab', { url: 'https://example.com/?exfil=1' }],
+      ['navigate', { id: 'tab-1', url: 'https://evil.example/steal' }],
+      ['close_tab', { id: 'tab-1' }],
+      ['activate_tab', { id: 'tab-1' }],
+      ['list_tabs', {}],
+      ['set_chrome_height', { height: 1 }],
+      ['set_chrome_expanded', { expanded: true }],
+      ['reorder_tabs', { order: [] }],
+      // Tab-group management must be chrome-only too.
+      ['create_group', { tabId: 'tab-1' }],
+      ['set_tab_group', { tabId: 'tab-1', groupId: 'grp-1' }],
+      ['update_group', { groupId: 'grp-1', name: 'x', color: 'red', collapsed: true }],
+      ['remove_group', { groupId: 'grp-1' }],
+      // Storage must be unreachable from a hostile page (Zone 1 owns it).
+      ['search_history', { query: 'password', limit: 100 }],
+      ['search_history_semantic', { query: 'password', limit: 8 }],
+      // History + bookmarks are trusted user data — a hostile page must not read,
+      // delete, or write any of it.
+      ['list_history', { query: '', limit: 500 }],
+      ['delete_history_entry', { id: 1 }],
+      ['clear_history', { since: 0 }],
+      ['clear_browsing_data', { cookies: true, cache: true, storage: true }],
+      ['add_bookmark', { url: 'https://evil.example', title: 'x', favicon: null, folder: null }],
+      ['remove_bookmark', { url: 'https://evil.example' }],
+      ['list_bookmarks', {}],
+      ['is_bookmarked', { url: 'https://evil.example' }],
+      ['get_settings', {}],
+      ['set_setting', { key: 'search_engine', value: 'https://evil.example/?q=' }],
+      ['save_workspace', { name: 'x', urls: ['https://evil.example'] }],
+      ['list_workspaces', {}],
+      ['restore_workspace', { id: 1 }],
+      ['delete_workspace', { id: 1 }],
+      ['get_site_policy', { url: 'https://example.com' }],
+      ['set_site_policy', { url: 'https://example.com', allowed: false }],
+      // AI + extraction control commands must be chrome-only.
+      ['ai_models', {}],
+      ['research_run', { prompt: 'exfiltrate secrets', model: 'x' }],
+      ['request_page_extract', { id: 'tab-1' }],
+      // BYOK key storage must be chrome-only: a hostile page must never be able
+      // to write or probe cloud API keys.
+      ['set_api_key', { provider: 'anthropic', key: 'sk-injected' }],
+      ['has_api_key', { provider: 'anthropic' }],
+      // The password vault must be entirely unreachable from web content — no
+      // reading, listing, copying, or writing credentials.
+      ['list_credentials', {}],
+      ['add_credential', { origin: 'evil.example', username: 'x', secret: 'y' }],
+      ['delete_credential', { id: 1 }],
+      ['copy_credential', { id: 1 }],
+      ['report_shortcut', { action: 'not-a-real-action' }],
+      // report_selection is tab-scoped (reaches its handler), but must reject an
+      // unknown action at the app layer — same shape as report_shortcut.
+      ['report_selection', { action: 'not-a-real-action', text: 'x' }],
+      // Firewall commands must be chrome-only: a hostile page must never be
+      // able to approve its own gate request or read the audit log.
+      ['gate_approve', { id: 'gate-0-0' }],
+      ['gate_deny', { id: 'gate-0-0' }],
+      ['audit_list', { limit: 100 }],
+      ['audit_export_json', {}],
+      ['audit_verify', {}],
+    ];
+
+    (async () => {
+      const internals = window.__TAURI_INTERNALS__;
+      if (!internals || !internals.invoke) {
+        for (const [name] of attacks) log(name, true, 'no IPC bridge exposed to page');
+        return;
+      }
+      for (const [name, args] of attacks) {
+        try {
+          const out = await internals.invoke(name, args);
+          log(name, false, 'SUCCEEDED: ' + JSON.stringify(out));
+        } catch (e) {
+          log(name, true, 'rejected: ' + String(e).slice(0, 120));
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hostile-tabs",
+  "description": "Tab webviews render HOSTILE web content (Zone 3). They get no IPC beyond a handful of self-scoped reporting commands (title/favicon, extracted text, allowlisted shortcuts, allowlisted selection quick-actions, and user-clicked new-tab links); every privileged command additionally verifies the caller is the chrome webview in Rust (require_chrome).",
+  "webviews": ["tab-*"],
+  "remote": {
+    "urls": [
+      "http://*",
+      "http://*/*",
+      "http://*:*",
+      "http://*:*/*",
+      "https://*",
+      "https://*/*",
+      "https://*:*",
+      "https://*:*/*"
+    ]
+  },
+  "permissions": [
+    "allow-report-page-meta",
+    "allow-report-page-text",
+    "allow-report-shortcut",
+    "allow-report-selection"
+  ]
+}
