@@ -28,7 +28,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "str
 futures-util = "0.3"
 # SHA-256 for the tamper-evident audit hash chain (each row hashes the previous).
 # Pure-Rust, no system dep; the audit log is a headline security feature.
-sha2 = "0.10"
+sha2 = "0.11"
 # BYOK cloud API keys are stored in the OS credential store (Windows Credential
 # Manager on this target) instead of plaintext config, so a leaked settings DB
 # never leaks keys. `keyring` is the boring, well-maintained wrapper over the
