@@ -19,10 +19,12 @@ The original Vault implementation supplied the three-tool allowlist, separate br
 - All 58 Rust library tests passed, including 54 firewall tests and four embedding tests.
 - The Node approval checks use mocked IPC and React server rendering. The five replay cases use a minimal DOM substitute.
 - The original locked dependency scans reported 7 npm findings and 22 RustSec advisories. Both updated scans reported zero known vulnerabilities on 2026-12-31. These are point-in-time dependency results, not an independent certification.
-- The [CycloneDX inventory](sbom.cdx.json) includes 625 distinct locked package versions across npm and Cargo, including development and platform-specific dependencies. Regenerate with Python 3.11+ using **python scripts/inventory.py**.
+- The [CycloneDX inventory](sbom.cdx.json) includes 639 distinct locked package versions across npm and Cargo, including development and platform-specific dependencies. Regenerate with Python 3.11+ using **python scripts/inventory.py**.
+
+The reqwest 0.13 migration uses the renamed rustls feature. Cargo locked 0.13.6, and the 58 library tests and Cargo audit passed with this dependency graph.
 
 ## Repeat the checks
 
 Run the commands in the [README](README.md), then run **npm audit** and **cargo audit** from the root and src-tauri directories respectively. Install the latter with **cargo install cargo-audit --locked**. Use **node docs/check.cjs** to check the replay. To intentionally refresh the example HTML after a policy change, set VAULT_REFRESH_DEMO to 1 for the replay Rust test only. Unset it and rerun the tests before committing.
 
-GitHub default setup scans JavaScript, TypeScript and Python. Rust is checked separately with the CodeQL CLI. Dependency updates are configured in [.github/dependabot.yml](.github/dependabot.yml). For a live acceptance test, deny a synthetic request, let a second expire, and verify that neither opens a tab. Save two synthetic notes with the same title and confirm both exports remain. These desktop interactions require a live WebView2 session and are separate from the automated checks.
+The [GitHub CodeQL workflow](.github/workflows/codeql.yml) scans Rust, JavaScript/TypeScript, Python and GitHub Actions on pushes and pull requests to main, every Monday and on manual dispatch. Dependency updates are configured in [.github/dependabot.yml](.github/dependabot.yml). For a live acceptance test, deny a synthetic request, let a second expire, and verify that neither opens a tab. Save two synthetic notes with the same title and confirm both exports remain. These desktop interactions require a live WebView2 session and are separate from the automated checks.

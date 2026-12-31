@@ -24,7 +24,7 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 # HTTP client for the local Ollama server. Requests are made from Zone 1 (Rust),
 # not the frontend, so there is no CORS problem and the trusted core mediates all
 # AI traffic (the firewall parses tool calls out of the AI stream here later).
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "rustls"] }
 futures-util = "0.3"
 # SHA-256 for the tamper-evident audit hash chain (each row hashes the previous).
 # Pure-Rust, no system dep; the audit log is a headline security feature.
