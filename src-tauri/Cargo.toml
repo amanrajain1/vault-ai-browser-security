@@ -45,4 +45,4 @@ arboard = "3"
 [target."cfg(windows)".dependencies]
 webview2-com = "0.39"
 # For the Interface::cast + HRESULT used when clearing WebView2 browsing data.
-windows-core = "0.62"
+windows-core = "0.101"
